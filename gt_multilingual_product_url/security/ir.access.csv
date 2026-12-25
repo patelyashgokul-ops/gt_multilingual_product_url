@@ -1,0 +1,6 @@
+id,name,model_id,group_id/id,operation,domain
+url_read,View URL configurations,gt.localized.url,group_viewer,r,
+url_manage,Manage URL configurations,gt.localized.url,group_manager,cu,
+path_read,View reserved paths,gt.localized.url.path,group_viewer,r,
+url_company,Active website companies,gt.localized.url,,crud,"[('company_id','in',company_ids)]"
+path_company,Active path companies,gt.localized.url.path,,crud,"[('company_id','in',company_ids)]"

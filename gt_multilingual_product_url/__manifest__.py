@@ -13,7 +13,7 @@
     "depends": ["website_sale"],
     "data": [
         "security/security.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "views/localized_url_views.xml",
         "views/target_views.xml",
     ],

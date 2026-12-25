@@ -1,0 +1,116 @@
+<odoo>
+    <record id="url_list" model="ir.ui.view">
+        <field name="name">gt.localized.url.list</field>
+        <field name="model">gt.localized.url</field>
+        <field name="arch" type="xml">
+            <list delete="0" duplicate="0" decoration-muted="state == 'retired'">
+                <field name="website_id"/>
+                <field name="company_id" optional="hide"/>
+                <field name="lang_id"/>
+                <field name="target_type"/>
+                <field name="product_id"/>
+                <field name="category_id"/>
+                <field name="current_slug"/>
+                <field name="preview"/>
+                <field name="state" widget="badge" decoration-info="state == 'configured'"/>
+                <field name="write_date"/>
+            </list>
+        </field>
+    </record>
+    <record id="url_form" model="ir.ui.view">
+        <field name="name">gt.localized.url.form</field>
+        <field name="model">gt.localized.url</field>
+        <field name="arch" type="xml">
+            <form delete="0" duplicate="0">
+                <header>
+                    <button name="action_activate" type="object" string="Reserve or Change"
+                            groups="gt_multilingual_product_url.group_manager" class="btn-primary"/>
+                    <button name="action_validate" type="object" string="Validate"
+                            groups="gt_multilingual_product_url.group_manager"/>
+                    <button name="action_suggest" type="object" string="Suggest from Name"
+                            groups="gt_multilingual_product_url.group_manager"/>
+                    <button name="action_retire" type="object" string="Retire" invisible="state != 'configured'"
+                            confirm="Retire this URL and retain all path reservations?"
+                            groups="gt_multilingual_product_url.group_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div role="alert" class="alert alert-info">
+                        Reservations are for planning only. The storefront still uses native URLs.
+                    </div>
+                    <group>
+                        <group string="Website and target">
+                            <field name="website_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="company_id"/>
+                            <field name="language_ids" invisible="1"/>
+                            <field name="lang_id" domain="[('id','in',language_ids),('active','=',True)]"
+                                   readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="target_type" readonly="state != 'draft'"/>
+                            <field name="product_id" invisible="target_type != 'product'" required="target_type == 'product'"
+                                   readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="category_id" invisible="target_type != 'category'" required="target_type == 'category'"
+                                   readonly="state != 'draft'" options="{'no_create': True}"/>
+                        </group>
+                        <group string="Path reservation">
+                            <field name="candidate" placeholder="office-chair"/>
+                            <field name="current_slug"/>
+                            <field name="preview"/>
+                            <field name="native_url"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Path history">
+                            <field name="path_ids" readonly="1">
+                                <list create="0" edit="0" delete="0">
+                                    <field name="route_path"/>
+                                    <field name="state" widget="badge" decoration-info="state == 'current'"/>
+                                    <field name="create_uid"/>
+                                    <field name="create_date"/>
+                                    <field name="retired_at"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Audit">
+                            <group>
+                                <field name="create_uid"/><field name="create_date"/>
+                                <field name="write_uid"/><field name="write_date"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="url_search" model="ir.ui.view">
+        <field name="name">gt.localized.url.search</field>
+        <field name="model">gt.localized.url</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="current_slug"/><field name="product_id"/><field name="category_id"/>
+                <field name="website_id"/>
+                <field name="company_id"/>
+                <field name="lang_id"/>
+                <field name="target_type"/>
+                <field name="state"/>
+                <group>
+                    <filter name="by_website_id" string="Website" context="{'group_by':'website_id'}"/>
+                    <filter name="by_company_id" string="Company" context="{'group_by':'company_id'}"/>
+                    <filter name="by_lang_id" string="Language" context="{'group_by':'lang_id'}"/>
+                    <filter name="by_target_type" string="Target type" context="{'group_by':'target_type'}"/>
+                    <filter name="by_state" string="Status" context="{'group_by':'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_localized_url" model="ir.actions.act_window">
+        <field name="name">Multilingual URLs</field>
+        <field name="res_model">gt.localized.url</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan a localized shop URL</p>
+            <p>Choose a website, language and target. Validate your slug before reserving it.</p>
+        </field>
+    </record>
+    <menuitem id="menu_localized_url" parent="website.menu_website_configuration"
+              action="action_localized_url" groups="group_viewer" sequence="90"/>
+</odoo>

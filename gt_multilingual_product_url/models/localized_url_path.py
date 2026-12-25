@@ -1,5 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import AccessError
+from odoo.fields import Domain
 
 
 class LocalizedUrlPath(models.Model):
@@ -26,6 +27,10 @@ class LocalizedUrlPath(models.Model):
            AND slug !~ '(^|-)[0-9]+$'
            AND route_path IN ('/shop/' || slug, '/shop/category/' || slug))""",
         'Invalid normalized shop path.')
+
+    def _access_domain(self, operation):
+        return super()._access_domain(operation) & Domain(
+            'url_id', 'any!', self.env['gt.localized.url']._access_domain('read'))
 
     @api.depends('url_id.current_path_id', 'url_id.state')
     def _compute_state(self):
