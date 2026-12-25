@@ -8,7 +8,7 @@ class RegistryCase(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.site = cls.env.ref('website.default_website')
+        cls.site = cls.env['website'].search([('company_id', '=', cls.env.company.id)], limit=1)
         cls.en = cls.site.default_lang_id
         cls.fr = cls.env['res.lang']._activate_lang('fr_FR')
         cls.de = cls.env['res.lang']._activate_lang('de_DE')
