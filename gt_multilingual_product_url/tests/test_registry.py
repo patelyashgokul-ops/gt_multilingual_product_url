@@ -69,16 +69,20 @@ class TestRegistry(RegistryCase):
             with self.assertRaises(ValidationError):
                 normalize(self.env, value)
         url = self.configure()
-        self.env['website.rewrite'].create({'url_from': '/shop/old-seat', 'url_to': '/shop',
+        self.env['website.rewrite'].create({'name': 'Old seat', 'url_from': '/shop/old-seat', 'url_to': '/shop',
                                              'website_id': self.site.id})
         with self.assertRaises(ValidationError):
             self.reserve(url, 'old-seat')
-        self.env['website.page'].create({
+        page = self.env['website.page'].create({
             'url': '/shop/new-seat', 'website_id': self.site.id, 'name': 'New Seat',
             'type': 'qweb', 'key': 'gt178.new_seat', 'arch': '<t t-name="gt178.new_seat"/>',
         })
         with self.assertRaises(ValidationError):
             self.reserve(url, 'new-seat')
+        page.with_context(lang='fr_FR').write({'url': '/shop/french-seat'})
+        with self.assertRaisesRegex(ValidationError, 'website page'):
+            self.reserve(url, 'french-seat')
+        self.assertEqual(url.candidate, 'chair')
 
     def test_10_numeric(self):
         for value in ('123', 'chair-123', 'a-1', '01', 'chair-0000'):

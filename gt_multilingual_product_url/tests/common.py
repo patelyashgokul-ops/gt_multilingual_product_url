@@ -29,6 +29,7 @@ class RegistryCase(TransactionCase):
     def user(cls, name, group=None, companies=None):
         companies = companies or cls.env.company
         return new_test_user(cls.env, login='gt178_' + name,
+                             context={'no_reset_password': True},
                              groups=group or MODULE + '.group_' + name,
                              company_id=companies[0].id, company_ids=[Command.set(companies.ids)])
 
@@ -64,8 +65,7 @@ class RegistryCase(TransactionCase):
 
     @staticmethod
     def reserve(url, slug):
-        url.write({'candidate': slug})
-        url.action_activate()
+        url.action_set_slug(slug)
 
     def assertRegistry(self, url, slug, count):
         self.env.flush_all()

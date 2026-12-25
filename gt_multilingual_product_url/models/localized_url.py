@@ -1,3 +1,5 @@
+import re
+
 from psycopg2.errors import UniqueViolation
 
 from odoo import api, fields, models
@@ -105,6 +107,9 @@ class LocalizedUrl(models.Model):
         lang.check_access('read')
         if not lang.active or lang not in site.language_ids:
             raise ValidationError(self.env._("Select an active language enabled on this website."))
+        if any(not re.fullmatch('[a-zA-Z0-9_-]+', code) or code.lower() == 'shop'
+               for code in site.language_ids.mapped('url_code')):
+            raise ValidationError(self.env._("Resolve the website language prefix conflict first."))
         product = self.product_id
         category = self.category_id
         if (bool(product) == bool(category) or
@@ -129,6 +134,10 @@ class LocalizedUrl(models.Model):
         if values.keys() - IDENTITY - {'candidate'}:
             raise AccessError(self.env._("Only the target, website, language and proposed slug are editable."))
         values = dict(values)
+        for field in (IDENTITY - {'target_type'}) & values.keys():
+            value = values[field]
+            if value is not False and (type(value) is not int or value <= 0):
+                raise ValidationError(self.env._("Select an existing record for each reference."))
         if 'candidate' in values and values['candidate'] is not False:
             values['candidate'] = normalize(self.env, values['candidate'])
         return values
@@ -218,6 +227,14 @@ class LocalizedUrl(models.Model):
                 return True
         except UniqueViolation as exc:
             raise ValidationError(self.env._("This path was reserved concurrently. Refresh and retry.")) from exc
+
+    def action_set_slug(self, value):
+        """Atomic single-call interface for managers and integrations."""
+        self.ensure_one()
+        self._authorize()
+        with self.env.cr.savepoint():
+            self.write({'candidate': value})
+            return self.action_activate()
 
     def action_retire(self):
         self.ensure_one()

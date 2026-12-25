@@ -6,6 +6,7 @@ from werkzeug.exceptions import HTTPException, NotFound
 from werkzeug.routing import Map, Rule
 
 from odoo.exceptions import ValidationError
+from odoo.tools import SQL
 
 LIMIT = 120
 RESERVED = frozenset("""
@@ -57,10 +58,20 @@ def check_storefront(site, paths):
     _check_routes(env, http.routing_map(), paths)
     variants = [v for path in paths for v in (path, path + '/')]
     scope = [('website_id', 'in', [False, site.id])]
-    if env['website.page'].sudo().with_context(active_test=False).search_count(
-        scope + [('url', 'in', variants)], limit=1
-    ):
+    # Mirror website.page._get_page_info, including its other-language fallback.
+    env['website.page'].flush_model(['url', 'website_id'])
+    if env.execute_query(SQL("""
+        SELECT 1 FROM website_page p
+        WHERE (p.website_id IS NULL OR p.website_id = %s)
+          AND EXISTS (SELECT FROM jsonb_each_text(p.url) AS t(lang, value)
+                      WHERE lower(t.value) IN %s)
+        LIMIT 1
+    """, site.id, tuple(v.lower() for v in variants))):
         raise ValidationError(env._("A website page already occupies this path."))
+    if env['ir.attachment'].sudo().search_count(
+        scope + [('type', '=', 'binary'), ('url', 'in', variants)], limit=1
+    ):
+        raise ValidationError(env._("A website attachment already occupies this path."))
     rewrites = env['website.rewrite'].sudo().with_context(active_test=False)
     if rewrites.search_count(scope + ['|', ('url_from', 'in', variants),
                                        ('url_to', 'in', variants)], limit=1):
