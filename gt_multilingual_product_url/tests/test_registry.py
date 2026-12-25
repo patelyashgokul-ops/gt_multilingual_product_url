@@ -69,6 +69,8 @@ class TestRegistry(RegistryCase):
             with self.assertRaises(ValidationError):
                 normalize(self.env, value)
         url = self.configure()
+        with self.assertRaisesRegex(ValidationError, 'installed route'):
+            self.reserve(url, 'reload')
         self.env['website.rewrite'].create({'name': 'Old seat', 'url_from': '/shop/old-seat', 'url_to': '/shop',
                                              'website_id': self.site.id})
         with self.assertRaises(ValidationError):
@@ -260,6 +262,9 @@ class TestRegistry(RegistryCase):
         draft = self.urls.with_context(default_current_path_id=path.id, default_state='configured',
                                        default_path_ids=[(4, path.id)]).create(self.values(self.other))
         self.assertRegistry(draft, False, 0)
+        result = url.load(['.id', 'state'], [[str(url.id), 'retired']])
+        self.assertFalse(result['ids'])
+        self.assertTrue(any(message['type'] == 'error' for message in result['messages']))
         self.assertRegistry(url, 'chair', 1)
 
     def test_30_views(self):

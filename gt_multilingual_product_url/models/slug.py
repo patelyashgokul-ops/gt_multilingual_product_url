@@ -6,6 +6,7 @@ from werkzeug.exceptions import HTTPException, NotFound
 from werkzeug.routing import Map, Rule
 
 from odoo.exceptions import ValidationError
+from odoo.http import request
 from odoo.tools import SQL
 
 LIMIT = 120
@@ -54,7 +55,8 @@ def _check_routes(env, routing_map, paths):
 def check_storefront(site, paths):
     """Only called after manager, company and target checks. Return no page contents."""
     env = site.env
-    http = env['ir.http'].with_context(website_id=site.id)
+    # Keep offline maps without request-specific rewrites out of the site's HTTP cache.
+    http = env['ir.http'].with_context(website_id=site.id if request else False, host_id=False)
     _check_routes(env, http.routing_map(), paths)
     variants = [v for path in paths for v in (path, path + '/')]
     scope = [('website_id', 'in', [False, site.id])]
